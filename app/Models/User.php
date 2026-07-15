@@ -50,4 +50,14 @@ class User extends Authenticatable
     {
         return $this->role === 'student';
     }
+
+    public function isGuest(): bool
+    {
+        return str_ends_with($this->email, '@exam.listenup.local');
+    }
+
+    public function studentsCreated()
+    {
+        return $this->hasMany(StudentProfile::class, 'created_by_teacher_id');
+    }
 }

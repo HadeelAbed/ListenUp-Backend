@@ -14,7 +14,7 @@ return new class extends Migration
                   ->constrained('users')
                   ->cascadeOnDelete();
             $table->string('title');
-            $table->string('exam_code')->unique();
+            $table->string('exam_code')->nullable()->unique();
             $table->enum('status', ['draft', 'active', 'closed'])
                   ->default('draft');
             $table->timestamp('expires_at')->nullable();

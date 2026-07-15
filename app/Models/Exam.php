@@ -40,4 +40,17 @@ class Exam extends Model
 
         return $code;
     }
+
+    public function isAccessible(): bool
+    {
+        if ($this->status !== 'active') {
+            return false;
+        }
+
+        if ($this->expires_at && $this->expires_at->isPast()) {
+            return false;
+        }
+
+        return true;
+    }
 }
