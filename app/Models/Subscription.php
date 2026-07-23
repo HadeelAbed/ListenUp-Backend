@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Subscription extends Model
 {
     protected $fillable = [
-        'teacher_profile_id',
+        'teacher_id',
         'plan',
         'price',
         'status',
@@ -25,8 +25,8 @@ class Subscription extends Model
         ];
     }
 
-    public function teacherProfile()
+    public function teacher()
     {
-        return $this->belongsTo(TeacherProfile::class);
+        return $this->belongsTo(Teacher::class, 'teacher_id');
     }
 }

@@ -13,17 +13,33 @@ class SubscribeTeacherRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'plan' => ['required', 'in:free,gold,diamond'],
-            'payment_reference' => ['required_unless:plan,free', 'string', 'nullable'],
         ];
+
+        if ($this->input('plan') !== 'free') {
+            $rules['card'] = ['required', 'array'];
+            $rules['card.cardholder_name'] = ['required', 'string', 'max:255'];
+            $rules['card.card_number'] = ['required', 'string', 'min:12', 'max:19'];
+            $rules['card.expiration_date'] = ['required', 'string'];
+            $rules['card.ccv'] = ['required', 'string', 'min:3', 'max:4'];
+        }
+
+        return $rules;
     }
 
     public function messages(): array
     {
         return [
+            'plan.required' => 'يرجى اختيار خطة الاشتراك.',
             'plan.in' => 'نوع الخطة غير صحيح.',
-            'payment_reference.required_unless' => 'مرجع الدفع مطلوب للخطط المدفوعة.',
+            'card.required' => 'بيانات البطاقة مطلوبة للخطط المدفوعة.',
+            'card.cardholder_name.required' => 'اسم حامل البطاقة مطلوب.',
+            'card.card_number.required' => 'رقم البطاقة مطلوب.',
+            'card.card_number.min' => 'رقم البطاقة يجب أن يكون 12 رقم على الأقل.',
+            'card.expiration_date.required' => 'تاريخ انتهاء الصلاحية مطلوب.',
+            'card.ccv.required' => 'رمز CCV مطلوب.',
+            'card.ccv.min' => 'رمز CCV يجب أن يكون 3 أرقام على الأقل.',
         ];
     }
 }

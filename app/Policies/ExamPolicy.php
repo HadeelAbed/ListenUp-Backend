@@ -3,46 +3,46 @@
 namespace App\Policies;
 
 use App\Models\Exam;
-use App\Models\User;
+use App\Models\Teacher;
 
 class ExamPolicy
 {
-    public function viewAny(User $user): bool
+    public function viewAny(Teacher $user): bool
     {
         return $user->isTeacher();
     }
 
-    public function view(User $user, Exam $exam): bool
+    public function view(Teacher $user, Exam $exam): bool
     {
         return $exam->teacher_id === $user->id;
     }
 
-    public function create(User $user): bool
+    public function create(Teacher $user): bool
     {
         return $user->isTeacher();
     }
 
-    public function update(User $user, Exam $exam): bool
+    public function update(Teacher $user, Exam $exam): bool
     {
         return $exam->teacher_id === $user->id;
     }
 
-    public function delete(User $user, Exam $exam): bool
+    public function delete(Teacher $user, Exam $exam): bool
     {
         return $exam->teacher_id === $user->id && $exam->status === 'draft';
     }
 
-    public function generateCode(User $user, Exam $exam): bool
+    public function generateCode(Teacher $user, Exam $exam): bool
     {
         return $exam->teacher_id === $user->id;
     }
 
-    public function activate(User $user, Exam $exam): bool
+    public function activate(Teacher $user, Exam $exam): bool
     {
-        return $exam->teacher_id === $user->id && $exam->exam_code !== null;
+        return $exam->teacher_id === $user->id;
     }
 
-    public function close(User $user, Exam $exam): bool
+    public function close(Teacher $user, Exam $exam): bool
     {
         return $exam->teacher_id === $user->id && $exam->status === 'active';
     }

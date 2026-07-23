@@ -8,10 +8,13 @@ use App\Http\Requests\UpdateExamRequest;
 use App\Http\Resources\ExamResource;
 use App\Models\Exam;
 use App\Services\Exam\ExamService;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 
 class TeacherExamController extends Controller
 {
+    use AuthorizesRequests;
+
     public function __construct(
         private readonly ExamService $examService,
     ) {}

@@ -3,11 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Payment\PaymentGatewayInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class MockPaymentController extends Controller
 {
+    public function __construct(
+        private readonly PaymentGatewayInterface $paymentGateway,
+    ) {}
+
     public function charge(Request $request)
     {
         $validated = $request->validate([
@@ -18,20 +23,19 @@ class MockPaymentController extends Controller
             'amount' => ['required', 'numeric'],
         ]);
 
-        // محاكاة نجاح الدفع 90% من الوقت (عشان نختبر حالة الفشل كمان)
-        $isSuccessful = rand(1, 10) <= 9;
+        $result = $this->paymentGateway->charge($validated);
 
-        if (! $isSuccessful) {
+        if (! $result['success']) {
             return response()->json([
                 'success' => false,
-                'message' => 'فشلت عملية الدفع (محاكاة).',
+                'message' => $result['message'],
             ], 402);
         }
 
         return response()->json([
             'success' => true,
-            'payment_reference' => 'mock_' . Str::uuid(),
-            'message' => 'تمت عملية الدفع بنجاح (محاكاة).',
+            'payment_reference' => $result['payment_reference'],
+            'message' => $result['message'],
         ]);
     }
 }

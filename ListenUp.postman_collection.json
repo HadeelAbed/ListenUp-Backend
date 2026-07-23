@@ -1,0 +1,1742 @@
+{
+  "info": {
+    "name": "ListenUp API - Full Collection",
+    "description": "ListenUp Backend API — جميع الـ Endpoints\n\n**Start the server first:**\n```\nphp artisan serve --host=0.0.0.0 --port=8000\n```\n\n**Base URL:** http://127.0.0.1:8000/api\n\n**Test Order:**\n1. Teacher Auth → 2. Subscription → 3. Posts → 4. Exams → 5. Questions → 6. Students → 7. Exam Results (Teacher) → 8. Student Auth → 9. Student Posts → 10. Student Exams → 11. Student Results → 12. Profile",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api" },
+    { "key": "teacher_token", "value": "" },
+    { "key": "student_token", "value": "" },
+    { "key": "student_exam_token", "value": "" },
+    { "key": "teacher_id", "value": "" },
+    { "key": "post_id", "value": "" },
+    { "key": "exam_id", "value": "" },
+    { "key": "question_id", "value": "" },
+    { "key": "attempt_id", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{teacher_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. مصادقة المعلم",
+      "description": "تسجيل حساب المعلم / تسجيل الدخول / جلب بيانات المستخدم الحالي",
+      "item": [
+        {
+          "name": "تسجيل حساب معلم جديد",
+          "description": "إنشاء حساب معلم جديد وحساب مجاني تلقائي + استقبال التوكن",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/register",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "register"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"أحمد المعلم\",\n  \"email\": \"ahmed@teacher.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has token', () => pm.expect(res).to.have.property('token'));",
+                  "pm.test('✅ Has teacher data', () => pm.expect(res).to.have.property('teacher'));",
+                  "pm.test('✅ Has subscription (free)', () => {",
+                  "  pm.expect(res).to.have.property('subscription');",
+                  "  pm.expect(res.subscription.plan).to.equal('free');",
+                  "});",
+                  "pm.test('✅ Account type is self_registered', () => pm.expect(res.teacher.account_type).to.equal('self_registered'));",
+                  "if (res.token) { pm.collectionVariables.set('teacher_token', res.token); }",
+                  "if (res.teacher && res.teacher.id) { pm.collectionVariables.set('teacher_id', res.teacher.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تسجيل الدخول للمعلم",
+          "description": "تسجيل الدخول بحساب معلم موجود واستقبال التوكن",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/login",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "login"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ahmed@teacher.com\",\n  \"password\": \"password123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('✅ Has token', () => pm.expect(res).to.have.property('token'));",
+                  "pm.test('✅ Has teacher data', () => pm.expect(res).to.have.property('teacher'));",
+                  "if (res.token) { pm.collectionVariables.set('teacher_token', res.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "جلب بيانات المستخدم الحالي (/user)",
+          "description": "جلب بيانات المستخدم الحالي باستخدام التوكن",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": ["{{base_url}}"],
+              "path": ["user"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('✅ Returns teacher role', () => {",
+                  "  var res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('role', 'teacher');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. الاشتراك والدفع",
+      "description": "إدارة اشتراكات المعلم: المجاني، الذهبي، الماسي + إلغاء + السجل + محاكاة الدفع\n\n**ملاحظة:** الاشتراك المجاني يُنشأ تلقائياً عند التسجيل. يمكن الترقية من مجاني إلى مدفوع.",
+      "item": [
+        {
+          "name": "اشتراك - خطة مجانية",
+          "description": "الاشتراك في الخطة المجانية (يُنشئ حساب مجاني إذا لم يكن هناك اشتراك نشط)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscribe",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscribe"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"free\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201 or 422', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 422]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('✅ Plan is free', () => pm.expect(res.subscription.plan).to.equal('free'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "اشتراك - خطة ذهبية ($9.99/شهر)",
+          "description": "الاشتراك في الخطة الذهبية - يرسل بيانات بطاقة وهمية للمحاكاة",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscribe",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscribe"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"gold\",\n  \"card\": {\n    \"cardholder_name\": \"Mohammed Ali\",\n    \"card_number\": \"4111111111111111\",\n    \"expiration_date\": \"12/28\",\n    \"ccv\": \"123\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201 or 422', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 422]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('✅ Plan is gold', () => pm.expect(res.subscription.plan).to.equal('gold'));",
+                  "  pm.test('✅ Status is active', () => pm.expect(res.subscription.status).to.equal('active'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "اشتراك - خطة ماسية ($12.99/شهر)",
+          "description": "الاشتراك في الخطة الماسية - ترقية من أي خطة سابقة",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscribe",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscribe"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"diamond\",\n  \"card\": {\n    \"cardholder_name\": \"Mohammed Ali\",\n    \"card_number\": \"5555555555554444\",\n    \"expiration_date\": \"06/29\",\n    \"ccv\": \"321\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201 or 422', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 422]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('✅ Plan is diamond', () => pm.expect(res.subscription.plan).to.equal('diamond'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض الاشتراك الحالي",
+          "description": "عرض تفاصيل الاشتراك الحالي للمعلم مع الحالة والأيام المتبقية",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscription/current",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscription", "current"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has subscription', () => pm.expect(res).to.have.property('subscription'));",
+                  "if (res.subscription) {",
+                  "  pm.test('✅ Has plan field', () => pm.expect(res.subscription).to.have.property('plan'));",
+                  "  pm.test('✅ Has status field', () => pm.expect(res.subscription).to.have.property('status'));",
+                  "  pm.test('✅ Has is_active field', () => pm.expect(res.subscription).to.have.property('is_active'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "إلغاء الاشتراك",
+          "description": "إلغاء الاشتراك المدفوع والرجوع إلى الخطة المجانية",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscription/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscription", "cancel"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200 or 422', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 422]);",
+                  "});",
+                  "var res = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('✅ Reverted to free plan', () => pm.expect(res.subscription.plan).to.equal('free'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "سجل الاشتراكات",
+          "description": "عرض سجل جميع الاشتراكات السابقة (التاريخ)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscription/history",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscription", "history"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has subscriptions array', () => {",
+                  "  pm.expect(res).to.have.property('subscriptions');",
+                  "  pm.expect(res.subscriptions).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "سجل الدفعات",
+          "description": "عرض جميع عمليات الدفع (النجاح والفشل) مع التفاصيل",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/payments",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "payments"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has payments array', () => {",
+                  "  pm.expect(res).to.have.property('payments');",
+                  "  pm.expect(res.payments).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "محاكاة الدفع - Charge",
+          "description": "اختبار بوابة الدفع الوهمية مباشرة (MockPaymentGateway)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/mock-payment/charge",
+              "host": ["{{base_url}}"],
+              "path": ["mock-payment", "charge"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardholder_name\": \"Test User\",\n  \"card_number\": \"4111111111111111\",\n  \"expiration_date\": \"12/28\",\n  \"ccv\": \"123\",\n  \"amount\": 9.99\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200 or 402', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 402]);",
+                  "});",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has success field', () => pm.expect(res).to.have.property('success'));",
+                  "pm.test('✅ Has message', () => pm.expect(res).to.have.property('message'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. المنشورات (CRUD)",
+      "description": "إنشاء وعرض وتعديل وحذف المنشورات + نشر/إلغاء النشر + تصفية حسب النوع",
+      "item": [
+        {
+          "name": "إنشاء منشور جديد",
+          "description": "إنشاء منشور (إعلان/واجب/معلومة) وحفظه كمسودة أو منشور مباشرة",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"إعلان مهم\",\n  \"description\": \"هذا أول إعلان في المنصة\",\n  \"type\": \"announcement\",\n  \"is_published\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has data', () => pm.expect(res).to.have.property('data'));",
+                  "if (res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('post_id', res.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض جميع المنشورات",
+          "description": "عرض جميع منشورات المعلم مع pagination",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data', () => pm.expect(res).to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض منشور واحد",
+          "description": "عرض تفاصيل منشور محدد بالـ ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts", "{{post_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data with title', () => {",
+                  "  pm.expect(res).to.have.property('data');",
+                  "  pm.expect(res.data).to.have.property('title');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تحديث منشور",
+          "description": "تحديث بيانات منشور موجود (العنوان، الوصف، النوع فقط)",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts", "{{post_id}}"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"إعلان محدث\",\n  \"description\": \"تم تحديث المحتوى\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data', () => pm.expect(res).to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "إلغاء نشر منشور",
+          "description": "إخفاء منشور عن الطلاب (يصبح غير مرئي لهم)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts/{{post_id}}/unpublish",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts", "{{post_id}}", "unpublish"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Unpublished', () => pm.expect(res.data.is_published).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "نشر منشور",
+          "description": "نشر منشور ليصبح مرئياً للطلاب",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts/{{post_id}}/publish",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts", "{{post_id}}", "publish"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Published', () => pm.expect(res.data.is_published).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تصفية المنشورات حسب النوع",
+          "description": "جلب جميع المنشورات من نوع معين (announcement, assignment, info)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts/type/announcement",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts", "type", "announcement"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data', () => pm.expect(res).to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "حذف منشور",
+          "description": "حذف منشور نهائياً من النظام",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/teacher/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "posts", "{{post_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Success flag true', () => pm.expect(res.success).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. الامتحانات (CRUD + دورة الحياة)",
+      "description": "إنشاء وعرض وتعديل وحذف الامتحانات + إنشاء كود + تنشيط + إغلاق",
+      "item": [
+        {
+          "name": "إنشاء امتحان مسودة",
+          "description": "إنشاء امتحان جديد بحالة draft",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"اختبار الاستماع - الفصل الأول\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has exam object', () => pm.expect(res).to.have.property('exam'));",
+                  "pm.test('✅ Exam status is draft', () => pm.expect(res.exam.status).to.equal('draft'));",
+                  "if (res.exam && res.exam.id) {",
+                  "  pm.collectionVariables.set('exam_id', res.exam.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض جميع الامتحانات",
+          "description": "عرض جميع امتحانات المعلم",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض امتحان واحد",
+          "description": "عرض تفاصيل امتحان محدد",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has exam', () => pm.expect(res).to.have.property('exam'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تحديث امتحان",
+          "description": "تحديث عنوان الامتحان (فقط إذا كان بحالة draft)",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"اختبار الاستماع - الفصل الأول (محدث)\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Title updated', () => pm.expect(res.exam.title).to.include('محدث'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "إنشاء كود الامتحان",
+          "description": "إنشاء كود فريد للامتحان (لاكتساب طلاب الزوار عبره)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/generate-code",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "generate-code"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has exam_code', () => {",
+                  "  pm.expect(res.exam).to.have.property('exam_code');",
+                  "  pm.expect(res.exam.exam_code).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تفعيل الامتحان",
+          "description": "تفعيل الامتحان ليصبح متاحاً للطلاب (يجب أن يكون هناك أسئلة)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/activate",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "activate"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status is active', () => pm.expect(res.exam.status).to.equal('active'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "إغلاق الامتحان",
+          "description": "إغلاق الامتحان ولن ي anymore متاحاً للطلاب",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/close",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "close"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status is closed', () => pm.expect(res.exam.status).to.equal('closed'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. الأسئلة (CRUD)",
+      "description": "إضافة وعرض وتعديل وحذف الأسئلة داخل امتحان معين\n\n**ملاحظة:** يجب تنفيذ طلبات الامتحانات أولاً لضمان وجود exam_id. الأسئلة تابعة للامتحان.",
+      "item": [
+        {
+          "name": "إضافة سؤال - اختيار من متعدد",
+          "description": "إضافة سؤال جديد من نوع اختيار من متعدد مع 4 خيارات وإجابة صحيحة",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/questions",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "questions"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question_text\": \"ما هي عاصمة فرنسا؟\",\n  \"type\": \"multiple_choice\",\n  \"options\": [\"لندن\", \"برلين\", \"باريس\", \"روما\"],\n  \"correct_answer\": \"باريس\",\n  \"points\": 10,\n  \"order\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has question object', () => pm.expect(res).to.have.property('question'));",
+                  "pm.test('✅ Question type is multiple_choice', () => pm.expect(res.question.type).to.equal('multiple_choice'));",
+                  "pm.test('✅ Options is array of 4', () => {",
+                  "  pm.expect(res.question.options).to.be.an('array');",
+                  "  pm.expect(res.question.options.length).to.equal(4);",
+                  "});",
+                  "if (res.question && res.question.id) {",
+                  "  pm.collectionVariables.set('question_id', res.question.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "إضافة سؤال - صح/خطأ",
+          "description": "إضافة سؤال من نوع صح أو خطأ (خياران فقط)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/questions",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "questions"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question_text\": \"ألف ليلة وليلة رواية عربية\",\n  \"type\": \"true_false\",\n  \"options\": [\"صح\", \"خطأ\"],\n  \"correct_answer\": \"صح\",\n  \"points\": 5,\n  \"order\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has question', () => pm.expect(res).to.have.property('question'));",
+                  "pm.test('✅ Type is true_false', () => pm.expect(res.question.type).to.equal('true_false'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض جميع أسئلة الامتحان",
+          "description": "عرض جميع الأسئلة التي تابعة لامتحان معين مرتبة حسب order",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/questions",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "questions"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has questions array', () => {",
+                  "  pm.expect(res).to.have.property('questions');",
+                  "  pm.expect(res.questions).to.be.an('array');",
+                  "});",
+                  "pm.test('✅ Has at least 1 question', () => pm.expect(res.questions.length).to.be.at.least(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض سؤال واحد",
+          "description": "عرض تفاصيل سؤال محدد مع خياراته وإجابته الصحيحة",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/questions/{{question_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "questions", "{{question_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has question object', () => pm.expect(res).to.have.property('question'));",
+                  "pm.test('✅ Has options', () => pm.expect(res.question).to.have.property('options'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تحديث سؤال",
+          "description": "تحديث نص السؤال أو الخيارات أو الإجابة الصحيحة",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/questions/{{question_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "questions", "{{question_id}}"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question_text\": \"ما هي عاصمة مصر؟\",\n  \"options\": [\"القاهرة\", \"الرياض\", \"عمّان\", \"بيروت\"],\n  \"correct_answer\": \"القاهرة\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has question', () => pm.expect(res).to.have.property('question'));",
+                  "pm.test('✅ Question text updated', () => pm.expect(res.question.question_text).to.include('مصر'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "حذف سؤال",
+          "description": "حذف سؤال نهائياً من الامتحان",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/questions/{{question_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "questions", "{{question_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Success flag true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('✅ Has success message', () => pm.expect(res.message).to.include('حذف'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. إدارة الطلاب (المعلم)",
+      "description": "المعلم ينشئ حسابات طلاب ويعيدهم. كل طالب ينشأ بحساب مجاني.",
+      "item": [
+        {
+          "name": "إضافة طالب جديد",
+          "description": "إنشاء حساب طالب جديد تابع للمعلم + استقبال كلمة المرور المؤقتة",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/students",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "students"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"محمد الطالب\",\n  \"email\": \"mohammed@student.com\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has student data', () => pm.expect(res).to.have.property('student'));",
+                  "pm.test('✅ Has temporary_password', () => pm.expect(res).to.have.property('temporary_password'));",
+                  "pm.test('✅ Account type is teacher_created', () => pm.expect(res.student.account_type).to.equal('teacher_created'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض جميع الطلاب",
+          "description": "عرض جميع الطلاب التابعين للمعلم",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/students",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "students"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has students array', () => pm.expect(res).to.have.property('students'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. نتائج الامتحانات (المعلم)",
+      "description": "عرض نتائج جميع الطلاب في امتحان معين (للمعلم فقط)",
+      "item": [
+        {
+          "name": "عرض نتائج امتحان",
+          "description": "عرض جميع المحاولات المكتملة والنتائج لهذا الامتحان",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/exams/{{exam_id}}/results",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "exams", "{{exam_id}}", "results"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has results array', () => {",
+                  "  pm.expect(res).to.have.property('results');",
+                  "  pm.expect(res.results).to.be.an('array');",
+                  "});",
+                  "pm.test('✅ Has exam info', () => {",
+                  "  pm.expect(res).to.have.property('exam');",
+                  "  pm.expect(res.exam).to.have.property('title');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. مصادقة الطالب",
+      "description": "تسجيل حساب طالب جديد / تسجيل الدخول / الدخول بكود الامتحان (للزوار)\n\n**أنواع الحسابات:**\n- self_registered: طالب سجّل حسابه بنفسه\n- teacher_created: طالب أنشأه المعلم\n- exam_guest: زائر دخل عبر كود الامتحان",
+      "item": [
+        {
+          "name": "تسجيل حساب طالب جديد",
+          "description": "إنشاء حساب طالب جديد (.self_registered) + استقبال التوكن",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/student/register",
+              "host": ["{{base_url}}"],
+              "path": ["student", "register"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"علي الطالب\",\n  \"email\": \"ali@student.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has token', () => pm.expect(res).to.have.property('token'));",
+                  "pm.test('✅ Has student data', () => pm.expect(res).to.have.property('student'));",
+                  "if (res.token) { pm.collectionVariables.set('student_token', res.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تسجيل الدخول للطالب",
+          "description": "تسجيل الدخول بحساب طالب موجود واستقبال التوكن",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/student/login",
+              "host": ["{{base_url}}"],
+              "path": ["student", "login"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ali@student.com\",\n  \"password\": \"password123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('✅ Has token', () => pm.expect(res).to.have.property('token'));",
+                  "pm.test('✅ Has student data', () => pm.expect(res).to.have.property('student'));",
+                  "if (res.token) { pm.collectionVariables.set('student_token', res.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "الدخول بكود الامتحان (زائر)",
+          "description": "دخول طالب زائر إلى امتحان عبر كود الامتحان. لا يحتاج حساب مسبق.\n\n**خطوات الاستخدام:**\n1. أنشئ امتحاناً + كود\n2. فعّل الامتحان\n3. استخدم الكود هنا",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/student/login/exam-code",
+              "host": ["{{base_url}}"],
+              "path": ["student", "login", "exam-code"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"طالب زائر\",\n  \"exam_code\": \"EXAM_CODE_HERE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has token', () => pm.expect(res).to.have.property('token'));",
+                  "pm.test('✅ Has exam data', () => pm.expect(res).to.have.property('exam'));",
+                  "pm.test('✅ Has exam_attempt_id', () => pm.expect(res).to.have.property('exam_attempt_id'));",
+                  "pm.test('✅ Account type is exam_guest', () => pm.expect(res.student.account_type).to.equal('exam_guest'));",
+                  "if (res.token) { pm.collectionVariables.set('student_exam_token', res.token); }",
+                  "if (res.exam_attempt_id) { pm.collectionVariables.set('attempt_id', res.exam_attempt_id); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. منشورات الطالب",
+      "description": "عرض المنشورات المنشورة فقط من المعلم الذي أنشأ الطالب\n\n**ملاحظة:** قم بتبديل التوكن إلى توكن الطالب (student_token) قبل التنفيذ",
+      "item": [
+        {
+          "name": "عرض المنشورات المتاحة",
+          "description": "عرض جميع المنشورات المنشورة من المعلم (فقط المنشورات visible للطالب)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/student/posts",
+              "host": ["{{base_url}}"],
+              "path": ["student", "posts"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data', () => pm.expect(res).to.have.property('data'));",
+                  "pm.test('✅ All posts are published', () => {",
+                  "  if (res.data && res.data.data) {",
+                  "    res.data.data.forEach(post => {",
+                  "      pm.expect(post.is_published).to.be.true;",
+                  "    });",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض منشور واحد للطالب",
+          "description": "عرض تفاصيل منشور محدد (يزيد عداد المشاهدات تلقائياً)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/student/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["student", "posts", "{{post_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data with post content', () => {",
+                  "  pm.expect(res).to.have.property('data');",
+                  "  pm.expect(res.data).to.have.property('title');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. امتحانات الطالب",
+      "description": "عرض الامتحانات النشطة المتاحة + الدخول لامتحان + تسجيل الإجابات\n\n**ملاحظة:** قم بتبديل التوكن إلى توكن الطالب (student_token) قبل التنفيذ",
+      "item": [
+        {
+          "name": "عرض الامتحانات النشطة",
+          "description": "عرض جميع الامتحانات النشطة المتاحة للطالب من معلمه",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/student/exams",
+              "host": ["{{base_url}}"],
+              "path": ["student", "exams"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data', () => pm.expect(res).to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "الدخول لامتحان + عرض الأسئلة",
+          "description": "الدخول إلى اامتحان: يُنشئ محاولة (attempt) جديدة أو يستخدم الحالي، ويعرض الأسئلة\n\n**ملاحظة:** عند أول طلب يتم إنشاء attempt جديد تلقائياً. استخدم المحاولة المُنشأة لتقديم الإجابات.",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/student/exams/{{exam_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["student", "exams", "{{exam_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has questions array', () => pm.expect(res).to.have.property('questions'));",
+                  "pm.test('✅ Has attempt object', () => pm.expect(res).to.have.property('attempt'));",
+                  "pm.test('✅ Has exam info', () => pm.expect(res).to.have.property('exam'));",
+                  "pm.test('✅ Attempt has id', () => pm.expect(res.attempt).to.have.property('id'));",
+                  "pm.test('✅ Questions is array', () => pm.expect(res.questions).to.be.an('array'));",
+                  "if (res.attempt && res.attempt.id) {",
+                  "  pm.collectionVariables.set('attempt_id', res.attempt.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تقديم إجابات الامتحان",
+          "description": "تقديم جميع إجابات الطالب للامتحان. يتم حساب النتيجة تلقائياً.\n\n**ملاحظة:** يجب استخدام attempt_id من الطلب السابق. الأسئلة في response前者.",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/student/exams/{{exam_id}}/submit",
+              "host": ["{{base_url}}"],
+              "path": ["student", "exams", "{{exam_id}}", "submit"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": [\n    { \"question_id\": 1, \"selected_answer\": \"باريس\" },\n    { \"question_id\": 2, \"selected_answer\": \"صح\" }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('✅ Has result object', () => pm.expect(res).to.have.property('result'));",
+                  "pm.test('✅ Result has score', () => pm.expect(res.result).to.have.property('score'));",
+                  "pm.test('✅ Result has total_points', () => pm.expect(res.result).to.have.property('total_points'));",
+                  "pm.test('✅ Result has percentage', () => pm.expect(res.result).to.have.property('percentage'));",
+                  "pm.test('✅ Result has completed_at', () => pm.expect(res.result).to.have.property('completed_at'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. نتائج الطالب",
+      "description": "عرض جميع نتائج الطالب في جميع الامتحانات + تفاصيل نتيجة محددة\n\n**ملاحظة:** قم بتبديل التوكن إلى توكن الطالب (student_token) قبل التنفيذ",
+      "item": [
+        {
+          "name": "عرض جميع النتائج",
+          "description": "عرض جميع الامتحانات المكتملة والنتائج (مرتبة من الأحدث)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/student/results",
+              "host": ["{{base_url}}"],
+              "path": ["student", "results"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has results array', () => {",
+                  "  pm.expect(res).to.have.property('results');",
+                  "  pm.expect(res.results).to.be.an('array');",
+                  "});",
+                  "if (res.results && res.results.length > 0) {",
+                  "  var first = res.results[0];",
+                  "  pm.test('✅ Result has exam info', () => pm.expect(first).to.have.property('exam'));",
+                  "  pm.test('✅ Result has score', () => pm.expect(first).to.have.property('score'));",
+                  "  pm.test('✅ Result has percentage', () => pm.expect(first).to.have.property('percentage'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض تفاصيل نتيجة محددة",
+          "description": "عرض تفاصيل نتيجة امتحان معين مع جميع الإجابات والشرح",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/student/results/{{attempt_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["student", "results", "{{attempt_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has result object', () => pm.expect(res).to.have.property('result'));",
+                  "pm.test('✅ Result has answers array', () => {",
+                  "  pm.expect(res.result).to.have.property('answers');",
+                  "  pm.expect(res.result.answers).to.be.an('array');",
+                  "});",
+                  "pm.test('✅ Each answer has correct_answer & is_correct', () => {",
+                  "  res.result.answers.forEach(a => {",
+                  "    pm.expect(a).to.have.property('correct_answer');",
+                  "    pm.expect(a).to.have.property('is_correct');",
+                  "    pm.expect(a).to.have.property('selected_answer');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "12. الملف الشخصي للمعلم",
+      "description": "عرض وتحديث بيانات المعلم + لوحة التحكم + قائمة المعلمين",
+      "item": [
+        {
+          "name": "عرض جميع المعلمين",
+          "description": "عرض قائمة جميع المعلمين المسجلين في المنصة",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", ""]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض بيانات معلم بالـ ID",
+          "description": "عرض بيانات معلم محدد مع إحصائياته",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/{{teacher_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "{{teacher_id}}"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data', () => pm.expect(res).to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض لوحة التحكم",
+          "description": "عرض إحصائيات المعلم: عدد الطلاب، الامتحانات، المنشورات، الاشتراك",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/{{teacher_id}}/dashboard",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "{{teacher_id}}", "dashboard"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has data with statistics', () => {",
+                  "  pm.expect(res.data).to.have.property('statistics');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "عرض الملف الشخصي",
+          "description": "عرض الملف الشخصي الكامل للمعلم",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/{{teacher_id}}/profile",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "{{teacher_id}}", "profile"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تحديث بيانات المعلم",
+          "description": "تحديث اسم المعلم أو أي بيانات شخصية",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/teacher/{{teacher_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "{{teacher_id}}"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"أحمد المعلم (محدث)\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

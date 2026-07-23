@@ -3,9 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Exam;
-use App\Models\StudentProfile;
-use App\Models\TeacherProfile;
-use App\Models\User;
+use App\Models\Student;
+use App\Models\Teacher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,29 +22,21 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('user.role', 'teacher')
-            ->assertJsonPath('user.email', 'teacher@example.com')
-            ->assertJsonStructure(['token', 'teacher_profile_id']);
+            ->assertJsonPath('teacher.role', 'teacher')
+            ->assertJsonPath('teacher.email', 'teacher@example.com')
+            ->assertJsonStructure(['token', 'teacher']);
 
-        $this->assertDatabaseHas('users', [
+        $this->assertDatabaseHas('teachers', [
             'email' => 'teacher@example.com',
-            'role' => 'teacher',
-        ]);
-
-        $this->assertDatabaseHas('teacher_profiles', [
-            'user_id' => User::where('email', 'teacher@example.com')->value('id'),
         ]);
     }
 
     public function test_teacher_can_login(): void
     {
-        $user = User::factory()->create([
+        $teacher = Teacher::factory()->create([
             'email' => 'teacher@example.com',
             'password' => 'password123',
-            'role' => 'teacher',
         ]);
-
-        TeacherProfile::create(['user_id' => $user->id]);
 
         $response = $this->postJson('/api/teacher/login', [
             'email' => 'teacher@example.com',
@@ -53,7 +44,7 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('user.role', 'teacher')
+            ->assertJsonPath('teacher.role', 'teacher')
             ->assertJsonStructure(['token']);
     }
 
@@ -67,25 +58,24 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('user.role', 'student')
-            ->assertJsonPath('user.email', 'student@example.com')
-            ->assertJsonStructure(['token', 'student_profile_id']);
+            ->assertJsonPath('student.role', 'student')
+            ->assertJsonPath('student.email', 'student@example.com')
+            ->assertJsonPath('student.account_type', 'self_registered')
+            ->assertJsonStructure(['token', 'student']);
 
-        $this->assertDatabaseHas('student_profiles', [
-            'user_id' => User::where('email', 'student@example.com')->value('id'),
+        $this->assertDatabaseHas('students', [
+            'email' => 'student@example.com',
             'created_by_teacher_id' => null,
+            'account_type' => 'self_registered',
         ]);
     }
 
     public function test_student_can_login(): void
     {
-        $user = User::factory()->create([
+        $student = Student::factory()->create([
             'email' => 'student@example.com',
             'password' => 'password123',
-            'role' => 'student',
         ]);
-
-        StudentProfile::create(['user_id' => $user->id]);
 
         $response = $this->postJson('/api/student/login', [
             'email' => 'student@example.com',
@@ -93,18 +83,15 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('user.role', 'student')
+            ->assertJsonPath('student.role', 'student')
             ->assertJsonStructure(['token']);
     }
 
     public function test_teacher_can_add_student(): void
     {
-        $teacher = User::factory()->create([
-            'role' => 'teacher',
+        $teacher = Teacher::factory()->create([
             'password' => 'password123',
         ]);
-
-        TeacherProfile::create(['user_id' => $teacher->id]);
 
         $response = $this->actingAs($teacher)->postJson('/api/teacher/students', [
             'name' => 'Added Student',
@@ -112,40 +99,36 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('user.email', 'added@example.com')
-            ->assertJsonStructure(['temporary_password', 'student_profile_id']);
+            ->assertJsonPath('student.email', 'added@example.com')
+            ->assertJsonPath('student.account_type', 'teacher_created')
+            ->assertJsonStructure(['temporary_password', 'student']);
 
-        $this->assertDatabaseHas('student_profiles', [
+        $this->assertDatabaseHas('students', [
+            'email' => 'added@example.com',
             'created_by_teacher_id' => $teacher->id,
+            'account_type' => 'teacher_created',
         ]);
     }
 
     public function test_teacher_can_list_created_students(): void
     {
-        $teacher = User::factory()->create(['role' => 'teacher']);
-        TeacherProfile::create(['user_id' => $teacher->id]);
+        $teacher = Teacher::factory()->create();
 
-        $studentUser = User::factory()->create([
-            'role' => 'student',
-            'name' => 'Listed Student',
-        ]);
-
-        StudentProfile::create([
-            'user_id' => $studentUser->id,
+        Student::factory()->create([
             'created_by_teacher_id' => $teacher->id,
+            'name' => 'Listed Student',
         ]);
 
         $response = $this->actingAs($teacher)->getJson('/api/teacher/students');
 
         $response->assertOk()
             ->assertJsonCount(1, 'students')
-            ->assertJsonPath('students.0.user.name', 'Listed Student');
+            ->assertJsonPath('students.0.name', 'Listed Student');
     }
 
     public function test_student_can_enter_exam_with_code(): void
     {
-        $teacher = User::factory()->create(['role' => 'teacher']);
-        TeacherProfile::create(['user_id' => $teacher->id]);
+        $teacher = Teacher::factory()->create();
 
         $exam = Exam::create([
             'teacher_id' => $teacher->id,
@@ -161,7 +144,8 @@ class AuthTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('exam.id', $exam->id)
-            ->assertJsonPath('user.is_guest', true)
+            ->assertJsonPath('student.is_guest', true)
+            ->assertJsonPath('student.account_type', 'exam_guest')
             ->assertJsonStructure(['token', 'exam_attempt_id']);
 
         $this->assertDatabaseHas('exam_attempts', [
@@ -171,7 +155,7 @@ class AuthTest extends TestCase
 
     public function test_exam_code_login_fails_for_inactive_exam(): void
     {
-        $teacher = User::factory()->create(['role' => 'teacher']);
+        $teacher = Teacher::factory()->create();
 
         Exam::create([
             'teacher_id' => $teacher->id,

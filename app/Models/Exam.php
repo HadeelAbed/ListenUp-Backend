@@ -24,12 +24,17 @@ class Exam extends Model
 
     public function teacher()
     {
-        return $this->belongsTo(User::class, 'teacher_id');
+        return $this->belongsTo(Teacher::class, 'teacher_id');
     }
 
     public function attempts()
     {
         return $this->hasMany(ExamAttempt::class);
+    }
+
+    public function questions()
+    {
+        return $this->hasMany(Question::class)->orderBy('order');
     }
 
     public static function generateUniqueCode(): string

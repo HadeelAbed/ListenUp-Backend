@@ -8,14 +8,18 @@ class ExamAttempt extends Model
 {
     protected $fillable = [
         'exam_id',
-        'student_profile_id',
+        'student_id',
         'started_at',
+        'score',
+        'completed_at',
     ];
 
     protected function casts(): array
     {
         return [
             'started_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'score' => 'integer',
         ];
     }
 
@@ -24,8 +28,13 @@ class ExamAttempt extends Model
         return $this->belongsTo(Exam::class);
     }
 
-    public function studentProfile()
+    public function student()
     {
-        return $this->belongsTo(StudentProfile::class);
+        return $this->belongsTo(Student::class);
+    }
+
+    public function answers()
+    {
+        return $this->hasMany(ExamAnswer::class);
     }
 }

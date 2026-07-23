@@ -3,8 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Exam;
-use App\Models\TeacherProfile;
-use App\Models\User;
+use App\Models\Teacher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,12 +11,9 @@ class ExamTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createTeacher(): User
+    private function createTeacher(): Teacher
     {
-        $teacher = User::factory()->create(['role' => 'teacher']);
-        TeacherProfile::create(['user_id' => $teacher->id]);
-
-        return $teacher;
+        return Teacher::factory()->create();
     }
 
     public function test_teacher_can_create_draft_exam(): void

@@ -3,13 +3,13 @@
 namespace App\Services\Exam;
 
 use App\Models\Exam;
-use App\Models\User;
+use App\Models\Teacher;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 class ExamService
 {
-    public function listForTeacher(User $teacher, ?string $status = null): LengthAwarePaginator
+    public function listForTeacher(Teacher $teacher, ?string $status = null): LengthAwarePaginator
     {
         return Exam::query()
             ->where('teacher_id', $teacher->id)
@@ -19,7 +19,7 @@ class ExamService
             ->paginate(15);
     }
 
-    public function createDraft(User $teacher, array $data): Exam
+    public function createDraft(Teacher $teacher, array $data): Exam
     {
         return Exam::create([
             'teacher_id' => $teacher->id,

@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\LoginWithExamCodeRequest;
 use App\Http\Requests\RegisterStudentRequest;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\AccountResource;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
-use App\Models\User;
+use App\Models\Student;
 use App\Services\Auth\AccountService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -30,12 +30,12 @@ class StudentAuthController extends Controller
             password: $validated['password'],
         );
 
-        $token = $this->accountService->issueToken($account['user'], 'student-auth-token');
+        $student = $account['student'];
+        $token = $this->accountService->issueToken($student, 'student-auth-token');
 
         return response()->json([
             'message' => 'تم إنشاء حساب الطالب بنجاح.',
-            'user' => new UserResource($account['user']),
-            'student_profile_id' => $account['student_profile']->id,
+            'student' => new AccountResource($student),
             'token' => $token,
         ], 201);
     }
@@ -44,21 +44,19 @@ class StudentAuthController extends Controller
     {
         $validated = $request->validated();
 
-        $user = User::where('email', $validated['email'])
-            ->where('role', 'student')
-            ->first();
+        $student = Student::where('email', $validated['email'])->first();
 
-        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+        if (! $student || ! Hash::check($validated['password'], $student->password)) {
             throw ValidationException::withMessages([
                 'email' => ['بيانات الدخول غير صحيحة.'],
             ]);
         }
 
-        $token = $this->accountService->issueToken($user, 'student-auth-token');
+        $token = $this->accountService->issueToken($student, 'student-auth-token');
 
         return response()->json([
             'message' => 'تم تسجيل الدخول بنجاح.',
-            'user' => new UserResource($user),
+            'student' => new AccountResource($student),
             'token' => $token,
         ]);
     }
@@ -76,23 +74,23 @@ class StudentAuthController extends Controller
         }
 
         $account = $this->accountService->createGuestStudentForExam($validated['name']);
+        $student = $account['student'];
 
         $attempt = ExamAttempt::firstOrCreate(
             [
                 'exam_id' => $exam->id,
-                'student_profile_id' => $account['student_profile']->id,
+                'student_id' => $student->id,
             ],
             [
                 'started_at' => now(),
             ],
         );
 
-        $token = $this->accountService->issueToken($account['user'], 'student-exam-token');
+        $token = $this->accountService->issueToken($student, 'student-exam-token');
 
         return response()->json([
             'message' => 'تم الدخول إلى الامتحان بنجاح.',
-            'user' => new UserResource($account['user']),
-            'student_profile_id' => $account['student_profile']->id,
+            'student' => new AccountResource($student),
             'exam' => [
                 'id' => $exam->id,
                 'title' => $exam->title,
