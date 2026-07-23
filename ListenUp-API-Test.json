@@ -1,0 +1,706 @@
+{
+  "name": "ListenUp API Test",
+  "base_url": "http://127.0.0.1:8000/api",
+  "description": "ملف اختبار API - استخدمه مع Postman أو أي أداة اختبار",
+  "variables": {
+    "teacher_token": "",
+    "student_token": "",
+    "teacher_id": "",
+    "post_id": "",
+    "exam_id": "",
+    "question_id": "",
+    "attempt_id": ""
+  },
+  "tests": [
+    {
+      "folder": "1. مصادقة المعلم",
+      "requests": [
+        {
+          "name": "تسجيل حساب معلم جديد",
+          "method": "POST",
+          "url": "/teacher/register",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "name": "أحمد المعلم",
+            "email": "ahmed@teacher.com",
+            "password": "password123",
+            "password_confirmation": "password123"
+          },
+          "expected_status": 201,
+          "save_response": {
+            "token": "teacher_token",
+            "teacher.id": "teacher_id"
+          }
+        },
+        {
+          "name": "تسجيل الدخول للمعلم",
+          "method": "POST",
+          "url": "/teacher/login",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "email": "ahmed@teacher.com",
+            "password": "password123"
+          },
+          "expected_status": 200,
+          "save_response": {
+            "token": "teacher_token"
+          }
+        },
+        {
+          "name": "جلب بيانات المستخدم",
+          "method": "GET",
+          "url": "/user",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "2. الاشتراك والدفع",
+      "requests": [
+        {
+          "name": "اشتراك - خطة مجانية",
+          "method": "POST",
+          "url": "/teacher/subscribe",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "plan": "free"
+          },
+          "auth": "bearer",
+          "expected_status": [201, 422]
+        },
+        {
+          "name": "اشتراك - خطة ذهبية",
+          "method": "POST",
+          "url": "/teacher/subscribe",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "plan": "gold",
+            "card": {
+              "cardholder_name": "Mohammed Ali",
+              "card_number": "4111111111111111",
+              "expiration_date": "12/28",
+              "ccv": "123"
+            }
+          },
+          "auth": "bearer",
+          "expected_status": [201, 422]
+        },
+        {
+          "name": "اشتراك - خطة ماسية",
+          "method": "POST",
+          "url": "/teacher/subscribe",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "plan": "diamond",
+            "card": {
+              "cardholder_name": "Mohammed Ali",
+              "card_number": "5555555555554444",
+              "expiration_date": "06/29",
+              "ccv": "321"
+            }
+          },
+          "auth": "bearer",
+          "expected_status": [201, 422]
+        },
+        {
+          "name": "عرض الاشتراك الحالي",
+          "method": "GET",
+          "url": "/teacher/subscription/current",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "إلغاء الاشتراك",
+          "method": "POST",
+          "url": "/teacher/subscription/cancel",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": [200, 422]
+        },
+        {
+          "name": "سجل الاشتراكات",
+          "method": "GET",
+          "url": "/teacher/subscription/history",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "سجل الدفعات",
+          "method": "GET",
+          "url": "/teacher/payments",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "3. المنشورات",
+      "requests": [
+        {
+          "name": "إنشاء منشور",
+          "method": "POST",
+          "url": "/teacher/posts",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "title": "إعلان مهم",
+            "description": "هذا أول إعلان في المنصة",
+            "type": "announcement",
+            "is_published": true
+          },
+          "auth": "bearer",
+          "expected_status": 201,
+          "save_response": {
+            "data.id": "post_id"
+          }
+        },
+        {
+          "name": "عرض جميع المنشورات",
+          "method": "GET",
+          "url": "/teacher/posts",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض منشور واحد",
+          "method": "GET",
+          "url": "/teacher/posts/{{post_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "تحديث منشور",
+          "method": "PUT",
+          "url": "/teacher/posts/{{post_id}}",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "title": "إعلان محدث",
+            "description": "تم تحديث المحتوى"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "إلغاء نشر منشور",
+          "method": "POST",
+          "url": "/teacher/posts/{{post_id}}/unpublish",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "نشر منشور",
+          "method": "POST",
+          "url": "/teacher/posts/{{post_id}}/publish",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "تصفية حسب النوع",
+          "method": "GET",
+          "url": "/teacher/posts/type/announcement",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "حذف منشور",
+          "method": "DELETE",
+          "url": "/teacher/posts/{{post_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "4. الامتحانات",
+      "requests": [
+        {
+          "name": "إنشاء امتحان مسودة",
+          "method": "POST",
+          "url": "/teacher/exams",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "title": "اختبار الاستماع - الفصل الأول"
+          },
+          "auth": "bearer",
+          "expected_status": 201,
+          "save_response": {
+            "exam.id": "exam_id"
+          }
+        },
+        {
+          "name": "عرض جميع الامتحانات",
+          "method": "GET",
+          "url": "/teacher/exams",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض امتحان واحد",
+          "method": "GET",
+          "url": "/teacher/exams/{{exam_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "تحديث امتحان",
+          "method": "PUT",
+          "url": "/teacher/exams/{{exam_id}}",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "title": "اختبار الاستماع - الفصل الأول (محدث)"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "إنشاء كود الامتحان",
+          "method": "GET",
+          "url": "/teacher/exams/{{exam_id}}/generate-code",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "تفعيل الامتحان",
+          "method": "POST",
+          "url": "/teacher/exams/{{exam_id}}/activate",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "إغلاق الامتحان",
+          "method": "POST",
+          "url": "/teacher/exams/{{exam_id}}/close",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "5. الأسئلة",
+      "requests": [
+        {
+          "name": "إضافة سؤال اختيار من متعدد",
+          "method": "POST",
+          "url": "/teacher/exams/{{exam_id}}/questions",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "question_text": "ما هي عاصمة فرنسا؟",
+            "type": "multiple_choice",
+            "options": ["لندن", "برلين", "باريس", "روما"],
+            "correct_answer": "باريس",
+            "points": 10,
+            "order": 1
+          },
+          "auth": "bearer",
+          "expected_status": 201,
+          "save_response": {
+            "question.id": "question_id"
+          }
+        },
+        {
+          "name": "إضافة سؤال صح/خطأ",
+          "method": "POST",
+          "url": "/teacher/exams/{{exam_id}}/questions",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "question_text": "ألف ليلة وليلة رواية عربية",
+            "type": "true_false",
+            "options": ["صح", "خطأ"],
+            "correct_answer": "صح",
+            "points": 5,
+            "order": 2
+          },
+          "auth": "bearer",
+          "expected_status": 201
+        },
+        {
+          "name": "عرض جميع أسئلة الامتحان",
+          "method": "GET",
+          "url": "/teacher/exams/{{exam_id}}/questions",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض سؤال واحد",
+          "method": "GET",
+          "url": "/teacher/exams/{{exam_id}}/questions/{{question_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "تحديث سؤال",
+          "method": "PUT",
+          "url": "/teacher/exams/{{exam_id}}/questions/{{question_id}}",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "question_text": "ما هي عاصمة مصر؟",
+            "options": ["القاهرة", "الرياض", "عمّان", "بيروت"],
+            "correct_answer": "القاهرة"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "حذف سؤال",
+          "method": "DELETE",
+          "url": "/teacher/exams/{{exam_id}}/questions/{{question_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "6. إدارة الطلاب",
+      "requests": [
+        {
+          "name": "إضافة طالب جديد",
+          "method": "POST",
+          "url": "/teacher/students",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "name": "محمد الطالب",
+            "email": "mohammed@student.com"
+          },
+          "auth": "bearer",
+          "expected_status": 201
+        },
+        {
+          "name": "عرض جميع الطلاب",
+          "method": "GET",
+          "url": "/teacher/students",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "7. نتائج الامتحانات (المعلم)",
+      "requests": [
+        {
+          "name": "عرض نتائج امتحان",
+          "method": "GET",
+          "url": "/teacher/exams/{{exam_id}}/results",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "8. مصادقة الطالب",
+      "requests": [
+        {
+          "name": "تسجيل حساب طالب جديد",
+          "method": "POST",
+          "url": "/student/register",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "name": "علي الطالب",
+            "email": "ali@student.com",
+            "password": "password123",
+            "password_confirmation": "password123"
+          },
+          "expected_status": 201,
+          "save_response": {
+            "token": "student_token"
+          }
+        },
+        {
+          "name": "تسجيل الدخول للطالب",
+          "method": "POST",
+          "url": "/student/login",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "email": "ali@student.com",
+            "password": "password123"
+          },
+          "expected_status": 200,
+          "save_response": {
+            "token": "student_token"
+          }
+        },
+        {
+          "name": "الدخول بكود الامتحان (زائر)",
+          "method": "POST",
+          "url": "/student/login/exam-code",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "name": "طالب زائر",
+            "exam_code": "EXAM_CODE_HERE"
+          },
+          "expected_status": 201,
+          "save_response": {
+            "token": "student_exam_token",
+            "exam_attempt_id": "attempt_id"
+          }
+        }
+      ]
+    },
+    {
+      "folder": "9. منشورات الطالب",
+      "auth_override": "student_token",
+      "requests": [
+        {
+          "name": "عرض المنشورات المتاحة",
+          "method": "GET",
+          "url": "/student/posts",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "student_token",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض منشور واحد للطالب",
+          "method": "GET",
+          "url": "/student/posts/{{post_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "student_token",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "10. امتحانات الطالب",
+      "auth_override": "student_token",
+      "requests": [
+        {
+          "name": "عرض الامتحانات النشطة",
+          "method": "GET",
+          "url": "/student/exams",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "student_token",
+          "expected_status": 200
+        },
+        {
+          "name": "الدخول لامتحان + عرض الأسئلة",
+          "method": "GET",
+          "url": "/student/exams/{{exam_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "student_token",
+          "expected_status": 200,
+          "save_response": {
+            "attempt.id": "attempt_id"
+          }
+        },
+        {
+          "name": "تقديم إجابات الامتحان",
+          "method": "POST",
+          "url": "/student/exams/{{exam_id}}/submit",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "answers": [
+              { "question_id": 1, "selected_answer": "باريس" },
+              { "question_id": 2, "selected_answer": "صح" }
+            ]
+          },
+          "auth": "student_token",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "11. نتائج الطالب",
+      "auth_override": "student_token",
+      "requests": [
+        {
+          "name": "عرض جميع النتائج",
+          "method": "GET",
+          "url": "/student/results",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "student_token",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض تفاصيل نتيجة محددة",
+          "method": "GET",
+          "url": "/student/results/{{attempt_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "student_token",
+          "expected_status": 200
+        }
+      ]
+    },
+    {
+      "folder": "12. الملف الشخصي للمعلم",
+      "requests": [
+        {
+          "name": "عرض جميع المعلمين",
+          "method": "GET",
+          "url": "/teacher/",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض بيانات معلم بالـ ID",
+          "method": "GET",
+          "url": "/teacher/{{teacher_id}}",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض لوحة التحكم",
+          "method": "GET",
+          "url": "/teacher/{{teacher_id}}/dashboard",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "عرض الملف الشخصي",
+          "method": "GET",
+          "url": "/teacher/{{teacher_id}}/profile",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        },
+        {
+          "name": "تحديث بيانات المعلم",
+          "method": "PUT",
+          "url": "/teacher/{{teacher_id}}",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "name": "أحمد المعلم (محدث)"
+          },
+          "auth": "bearer",
+          "expected_status": 200
+        }
+      ]
+    }
+  ]
+}
