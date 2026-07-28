@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\Subscription;
 use App\Models\Teacher;
 use App\Services\Payment\PaymentGatewayInterface;
@@ -25,7 +26,7 @@ class SubscriptionService
         private readonly PaymentGatewayInterface $paymentGateway,
     ) {}
 
-    public function subscribe(Teacher $teacher, string $plan, ?array $cardDetails = null): array
+    public function subscribe(Teacher $teacher, string $plan, ?array $cardDetails = null, ?int $paymentMethodId = null, bool $saveCard = false): array
     {
         $currentSubscription = $teacher->activeSubscription;
 
@@ -38,23 +39,62 @@ class SubscriptionService
 
         $price = self::PLAN_PRICES[$plan];
 
-        if ($price > 0 && ! $cardDetails) {
+        if ($price > 0 && ! $cardDetails && ! $paymentMethodId) {
             return [
                 'success' => false,
-                'message' => 'بيانات البطاقة مطلوبة للخطط المدفوعة.',
+                'message' => 'بيانات البطاقة أو معرف طريقة الدفع مطلوب.',
             ];
         }
 
-        if ($price > 0) {
-            $paymentResult = $this->paymentGateway->charge([
-                'cardholder_name' => $cardDetails['cardholder_name'],
-                'card_number' => $cardDetails['card_number'],
-                'expiration_date' => $cardDetails['expiration_date'],
-                'ccv' => $cardDetails['ccv'],
-                'amount' => $price,
-            ]);
+        $cardLastFour = null;
+        $paymentReference = null;
+        $paymentResult = null;
 
-            $cardLastFour = substr($cardDetails['card_number'], -4);
+        if ($price > 0) {
+            if ($paymentMethodId) {
+                $paymentMethod = $teacher->paymentMethods()->find($paymentMethodId);
+
+                if (! $paymentMethod) {
+                    return [
+                        'success' => false,
+                        'message' => 'طريقة الدفع غير موجودة.',
+                    ];
+                }
+
+                if ($paymentMethod->isExpired()) {
+                    return [
+                        'success' => false,
+                        'message' => 'بطاقة الدفع منتهية الصلاحية.',
+                    ];
+                }
+
+                $cardLastFour = $paymentMethod->card_last_four;
+                $paymentResult = $this->paymentGateway->charge([
+                    'cardholder_name' => $paymentMethod->cardholder_name,
+                    'card_number' => '****' . $paymentMethod->card_last_four,
+                    'expiration_date' => $paymentMethod->expiry_month . '/' . $paymentMethod->expiry_year,
+                    'ccv' => '***',
+                    'amount' => $price,
+                ]);
+            } else {
+                $cardLastFour = substr($cardDetails['card_number'], -4);
+                $paymentResult = $this->paymentGateway->charge([
+                    'cardholder_name' => $cardDetails['cardholder_name'],
+                    'card_number' => $cardDetails['card_number'],
+                    'expiration_date' => $cardDetails['expiration_date'],
+                    'ccv' => $cardDetails['ccv'],
+                    'amount' => $price,
+                ]);
+
+                if ($saveCard && $paymentResult['success']) {
+                    $this->savePaymentMethod(
+                        teacher: $teacher,
+                        cardDetails: $cardDetails,
+                        cardLastFour: $cardLastFour,
+                        paymentToken: $paymentResult['payment_reference'],
+                    );
+                }
+            }
 
             if (! $paymentResult['success']) {
                 Payment::create([
@@ -73,9 +113,6 @@ class SubscriptionService
             }
 
             $paymentReference = $paymentResult['payment_reference'];
-        } else {
-            $paymentReference = null;
-            $cardLastFour = null;
         }
 
         if ($currentSubscription && $currentSubscription->plan === 'free') {
@@ -110,6 +147,39 @@ class SubscriptionService
             'message' => 'تم تفعيل الاشتراك بنجاح.',
             'subscription' => $subscription,
         ];
+    }
+
+    public function savePaymentMethod(Teacher $teacher, array $cardDetails, string $cardLastFour, ?string $paymentToken = null): PaymentMethod
+    {
+        $existingDefault = $teacher->paymentMethods()->where('is_default', true)->first();
+
+        $isDefault = ! $existingDefault;
+
+        return PaymentMethod::create([
+            'teacher_id' => $teacher->id,
+            'card_last_four' => $cardLastFour,
+            'card_type' => $this->detectCardType($cardDetails['card_number']),
+            'expiry_month' => explode('/', $cardDetails['expiration_date'])[0],
+            'expiry_year' => explode('/', $cardDetails['expiration_date'])[1],
+            'cardholder_name' => $cardDetails['cardholder_name'],
+            'payment_token' => $paymentToken,
+            'is_default' => $isDefault,
+        ]);
+    }
+
+    private function detectCardType(string $cardNumber): string
+    {
+        $cardNumber = preg_replace('/\s+/', '', $cardNumber);
+
+        if (preg_match('/^4/', $cardNumber)) {
+            return 'visa';
+        } elseif (preg_match('/^5[1-5]/', $cardNumber) || preg_match('/^2[2-7]/', $cardNumber)) {
+            return 'mastercard';
+        } elseif (preg_match('/^3[47]/', $cardNumber)) {
+            return 'amex';
+        }
+
+        return 'unknown';
     }
 
     public function getCurrentSubscription(Teacher $teacher): ?Subscription

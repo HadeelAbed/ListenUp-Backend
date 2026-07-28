@@ -405,6 +405,198 @@
               }
             }
           ]
+        },
+        {
+          "name": "عرض البطاقات المحفوظة",
+          "description": "عرض جميع بطاقات الدفع المحفوظة للمعلم",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/teacher/payment-methods",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "payment-methods"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has payment_methods array', () => {",
+                  "  pm.expect(res).to.have.property('payment_methods');",
+                  "  pm.expect(res.payment_methods).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "حفظ بطاقة جديدة",
+          "description": "حفظ بطاقة دفع جديدة للاستخدام المستقبلي",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/payment-methods",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "payment-methods"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_number\": \"4111111111111111\",\n  \"cardholder_name\": \"Mohammed Ali\",\n  \"expiration_date\": \"12/28\",\n  \"ccv\": \"123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('✅ Has payment_method', () => pm.expect(res).to.have.property('payment_method'));",
+                  "pm.test('✅ Card last four saved', () => {",
+                  "  pm.expect(res.payment_method.card_last_four).to.equal('1111');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "اشتراك ببطاقة محفوظة",
+          "description": "الاشتراك باستخدام بطاقة محفوظة مسبقاً (بدال ما تعبي البيانات من الأول)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscribe",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscribe"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"gold\",\n  \"payment_method_id\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201 or 422', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 422]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('✅ Plan is gold', () => pm.expect(res.subscription.plan).to.equal('gold'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "اشتراك + حفظ البطاقة",
+          "description": "الاشتراك ببطاقة جديدة + حفظها للاستخدام المستقبلي",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/subscribe",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "subscribe"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"gold\",\n  \"card\": {\n    \"cardholder_name\": \"Mohammed Ali\",\n    \"card_number\": \"4111111111111111\",\n    \"expiration_date\": \"12/28\",\n    \"ccv\": \"123\"\n  },\n  \"save_card\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Status 201 or 422', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 422]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('✅ Plan is gold', () => pm.expect(res.subscription.plan).to.equal('gold'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تعيين بطاقة كافتراضية",
+          "description": "تعيين بطاقة معينة كبطاقة افتراضية للمدفوعات",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/teacher/payment-methods/1/set-default",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "payment-methods", "1", "set-default"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Has payment_method', () => pm.expect(res).to.have.property('payment_method'));",
+                  "pm.test('✅ Is default', () => pm.expect(res.payment_method.is_default).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "حذف بطاقة",
+          "description": "حذف بطاقة دفع محفوظة",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/teacher/payment-methods/1",
+              "host": ["{{base_url}}"],
+              "path": ["teacher", "payment-methods", "1"]
+            },
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200', () => pm.response.to.have.status(200));",
+                  "var res = pm.response.json();",
+                  "pm.test('✅ Success', () => pm.expect(res.success).to.be.true);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

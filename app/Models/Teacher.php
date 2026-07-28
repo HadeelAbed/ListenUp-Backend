@@ -60,6 +60,16 @@ class Teacher extends Authenticatable
         return $this->hasMany(Payment::class, 'teacher_id');
     }
 
+    public function paymentMethods()
+    {
+        return $this->hasMany(PaymentMethod::class, 'teacher_id');
+    }
+
+    public function defaultPaymentMethod()
+    {
+        return $this->hasOne(PaymentMethod::class, 'teacher_id')->where('is_default', true);
+    }
+
     public function getRoleAttribute(): string
     {
         return 'teacher';
