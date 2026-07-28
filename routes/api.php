@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Api\ExamResultsController;
 use App\Http\Controllers\Api\MockPaymentController;
-use App\Http\Controllers\Api\PaymentMethodController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\StudentAuthController;
@@ -33,12 +32,6 @@ Route::prefix('teacher')->group(function () {
         Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel']);
         Route::get('/subscription/history', [SubscriptionController::class, 'history']);
         Route::get('/payments', [SubscriptionController::class, 'payments']);
-
-        Route::get('/payment-methods', [PaymentMethodController::class, 'index']);
-        Route::post('/payment-methods', [PaymentMethodController::class, 'store']);
-        Route::get('/payment-methods/{paymentMethod}', [PaymentMethodController::class, 'show']);
-        Route::delete('/payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy']);
-        Route::post('/payment-methods/{paymentMethod}/set-default', [PaymentMethodController::class, 'setDefault']);
 
         Route::get('/students', [TeacherStudentController::class, 'index']);
         Route::post('/students', [TeacherStudentController::class, 'store']);

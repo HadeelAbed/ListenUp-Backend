@@ -26,7 +26,7 @@ class SubscriptionService
         private readonly PaymentGatewayInterface $paymentGateway,
     ) {}
 
-    public function subscribe(Teacher $teacher, string $plan, ?array $cardDetails = null, ?int $paymentMethodId = null, bool $saveCard = false): array
+    public function subscribe(Teacher $teacher, string $plan, ?array $cardDetails = null): array
     {
         $currentSubscription = $teacher->activeSubscription;
 
@@ -51,49 +51,22 @@ class SubscriptionService
         $paymentResult = null;
 
         if ($price > 0) {
-            if ($paymentMethodId) {
-                $paymentMethod = $teacher->paymentMethods()->find($paymentMethodId);
+            $cardLastFour = substr($cardDetails['card_number'], -4);
+            $paymentResult = $this->paymentGateway->charge([
+                'cardholder_name' => $cardDetails['cardholder_name'],
+                'card_number' => $cardDetails['card_number'],
+                'expiration_date' => $cardDetails['expiration_date'],
+                'ccv' => $cardDetails['ccv'],
+                'amount' => $price,
+            ]);
 
-                if (! $paymentMethod) {
-                    return [
-                        'success' => false,
-                        'message' => 'طريقة الدفع غير موجودة.',
-                    ];
-                }
-
-                if ($paymentMethod->isExpired()) {
-                    return [
-                        'success' => false,
-                        'message' => 'بطاقة الدفع منتهية الصلاحية.',
-                    ];
-                }
-
-                $cardLastFour = $paymentMethod->card_last_four;
-                $paymentResult = $this->paymentGateway->charge([
-                    'cardholder_name' => $paymentMethod->cardholder_name,
-                    'card_number' => '****' . $paymentMethod->card_last_four,
-                    'expiration_date' => $paymentMethod->expiry_month . '/' . $paymentMethod->expiry_year,
-                    'ccv' => '***',
-                    'amount' => $price,
-                ]);
-            } else {
-                $cardLastFour = substr($cardDetails['card_number'], -4);
-                $paymentResult = $this->paymentGateway->charge([
-                    'cardholder_name' => $cardDetails['cardholder_name'],
-                    'card_number' => $cardDetails['card_number'],
-                    'expiration_date' => $cardDetails['expiration_date'],
-                    'ccv' => $cardDetails['ccv'],
-                    'amount' => $price,
-                ]);
-
-                if ($saveCard && $paymentResult['success']) {
-                    $this->savePaymentMethod(
-                        teacher: $teacher,
-                        cardDetails: $cardDetails,
-                        cardLastFour: $cardLastFour,
-                        paymentToken: $paymentResult['payment_reference'],
-                    );
-                }
+            if ($paymentResult['success']) {
+                $this->savePaymentMethod(
+                    teacher: $teacher,
+                    cardDetails: $cardDetails,
+                    cardLastFour: $cardLastFour,
+                    paymentToken: $paymentResult['payment_reference'],
+                );
             }
 
             if (! $paymentResult['success']) {
